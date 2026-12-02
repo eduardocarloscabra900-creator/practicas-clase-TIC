@@ -1,180 +1,297 @@
 #proyecto paecial 2
-tiendita = [
-    {"id": 1, "nombre": "Sabritas", "categoria": "Botanas", "precio": 15, "existencia": 20},
-    {"id": 2, "nombre": "Coca-Cola 600ml", "categoria": "Bebidas", "precio": 20, "existencia": 30},
-    {"id": 3, "nombre": "Galletas Oreo", "categoria": "Dulces", "precio": 18, "existencia": 12},
-    {"id": 4, "nombre": "Lápiz", "categoria": "Papelería", "precio": 5, "existencia": 50},
-]
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+
+class Producto
+{
+    public string Nombre;
+    public decimal Precio;
+    public int Existencia;
+}
+
+class Program
+{
+    static List<Producto> productos = new List<Producto>();
+    static decimal ventasTotales = 0;
+
+    static void Main()
+    {
+        CargarProductos();
+
+        int opcion;
+
+        do
+        {
+            Console.Clear();
+            Console.ForegroundColor = ConsoleColor.Green;
+            Console.WriteLine("================================");
+            Console.WriteLine("        MI TIENDITA");
+            Console.WriteLine("================================");
+            Console.ResetColor();
+
+            Console.WriteLine("1. Ver productos");
+            Console.WriteLine("2. Registrar producto");
+            Console.WriteLine("3. Realizar venta");
+            Console.WriteLine("4. Consultar inventario");
+            Console.WriteLine("5. Ver ventas totales");
+            Console.WriteLine("6. Salir");
+            Console.WriteLine("--------------------------------");
+            Console.Write("Selecciona una opcion: ");
+
+            if (!int.TryParse(Console.ReadLine(), out opcion))
+                opcion = 0;
+
+            switch (opcion)
+            {
+                case 1:
+                    VerProductos();
+                    break;
+
+                case 2:
+                    RegistrarProducto();
+                    break;
+
+                case 3:
+                    RealizarVenta();
+                    break;
+
+                case 4:
+                    ConsultarInventario();
+                    break;
+
+                case 5:
+                    Console.WriteLine(
+                        $"\nVentas totales: ${ventasTotales:F2}");
+                    Pausa();
+                    break;
+
+                case 6:
+                    Console.WriteLine("\nGracias por visitar Mi Tiendita.");
+                    break;
+
+                default:
+                    Console.WriteLine("Opcion no valida.");
+                    Pausa();
+                    break;
+            }
+
+        } while (opcion != 6);
+    }
+
+    static void CargarProductos()
+    {
+        productos.Add(new Producto {
+            Nombre = "Coca-Cola", Precio = 20, Existencia = 30
+        });
+
+        productos.Add(new Producto {
+            Nombre = "Sabritas", Precio = 18, Existencia = 25
+        });
+
+        productos.Add(new Producto {
+            Nombre = "Galletas", Precio = 15, Existencia = 20
+        });
+
+        productos.Add(new Producto {
+            Nombre = "Leche", Precio = 28, Existencia = 15
+        });
+
+        productos.Add(new Producto {
+            Nombre = "Agua", Precio = 12, Existencia = 30
+        });
+    }
+
+    static void VerProductos()
+    {
+        Console.Clear();
+        Console.WriteLine("===== PRODUCTOS =====");
+
+        foreach (var p in productos)
+        {
+            Console.WriteLine(
+                $"{p.Nombre} | Precio: ${p.Precio:F2} | Stock: {p.Existencia}");
+        }
+
+        Pausa();
+    }
+
+    static void RegistrarProducto()
+    {
+        Console.Clear();
+        Console.WriteLine("===== REGISTRAR PRODUCTO =====");
+
+        Console.Write("Nombre: ");
+        string nombre = Console.ReadLine() ?? "";
+
+        if (string.IsNullOrWhiteSpace(nombre) ||
+            productos.Any(p => p.Nombre.Equals(
+                nombre, StringComparison.OrdinalIgnoreCase)))
+        {
+            Console.WriteLine("Nombre vacio o producto repetido.");
+            Pausa();
+            return;
+        }
+
+        Console.Write("Precio: ");
+        if (!decimal.TryParse(Console.ReadLine(), out decimal precio)
+            || precio <= 0)
+        {
+            Console.WriteLine("Precio no valido.");
+            Pausa();
+            return;
+        }
+
+        Console.Write("Existencia: ");
+        if (!int.TryParse(Console.ReadLine(), out int existencia)
+            || existencia < 0)
+        {
+            Console.WriteLine("Cantidad no valida.");
+            Pausa();
+            return;
+        }
+
+        productos.Add(new Producto {
+            Nombre = nombre,
+            Precio = precio,
+            Existencia = existencia
+        });
+
+        Console.WriteLine("Producto registrado correctamente.");
+        Pausa();
+    }
+
+    static void RealizarVenta()
+    {
+        Console.Clear();
+        Console.WriteLine("===== REALIZAR VENTA =====");
+
+        decimal total = 0;
+        var carrito = new List<(Producto producto, int cantidad)>();
+
+        while (true)
+        {
+            Console.WriteLine("\nProductos disponibles:");
+
+            for (int i = 0; i < productos.Count; i++)
+            {
+                var p = productos[i];
+                Console.WriteLine(
+                    $"{i + 1}. {p.Nombre} - ${p.Precio:F2} - Stock: {p.Existencia}");
+            }
+
+            Console.WriteLine("0. Terminar compra");
+            Console.Write("Selecciona producto: ");
+
+            if (!int.TryParse(Console.ReadLine(), out int opcion))
+            {
+                Console.WriteLine("Opcion incorrecta.");
+                continue;
+            }
+
+            if (opcion == 0)
+                break;
+
+            if (opcion < 1 || opcion > productos.Count)
+            {
+                Console.WriteLine("Producto no encontrado.");
+                continue;
+            }
+
+            Producto producto = productos[opcion - 1];
+
+            Console.Write("Cantidad: ");
+            if (!int.TryParse(Console.ReadLine(), out int cantidad)
+                || cantidad <= 0)
+            {
+                Console.WriteLine("Cantidad incorrecta.");
+                continue;
+            }
+
+            int yaAgregados = carrito
+                .Where(x => x.producto == producto)
+                .Sum(x => x.cantidad);
+
+            if (cantidad + yaAgregados > producto.Existencia)
+            {
+                Console.WriteLine("No hay suficiente inventario.");
+                continue;
+            }
+
+            carrito.Add((producto, cantidad));
+            total += producto.Precio * cantidad;
+
+            Console.WriteLine($"Agregado. Total: ${total:F2}");
+        }
+
+        if (carrito.Count == 0)
+        {
+            Console.WriteLine("Compra cancelada.");
+            Pausa();
+            return;
+        }
+
+        Console.WriteLine($"\nTOTAL A PAGAR: ${total:F2}");
+        Console.Write("Dinero recibido: ");
+
+        if (!decimal.TryParse(Console.ReadLine(), out decimal pago)
+            || pago < total)
+        {
+            Console.WriteLine("Pago insuficiente o incorrecto.");
+            Pausa();
+            return;
+        }
+
+        foreach (var item in carrito)
+        {
+            item.producto.Existencia -= item.cantidad;
+        }
+
+        decimal cambio = pago - total;
+        ventasTotales += total;
+
+        Console.WriteLine("\n========= TICKET =========");
+
+        foreach (var item in carrito)
+        {
+            Console.WriteLine(
+                $"{item.producto.Nombre} x {item.cantidad} = ${item.producto.Precio * item.cantidad:F2}");
+        }
+
+        Console.WriteLine("--------------------------");
+        Console.WriteLine($"TOTAL: ${total:F2}");
+        Console.WriteLine($"PAGO: ${pago:F2}");
+        Console.WriteLine($"CAMBIO: ${cambio:F2}");
+        Console.WriteLine("==========================");
+        Console.WriteLine("¡Gracias por su compra!");
+
+        Pausa();
+    }
+
+    static void ConsultarInventario()
+    {
+        Console.Clear();
+        Console.WriteLine("===== INVENTARIO =====");
+
+        foreach (var p in productos)
+        {
+            string estado = p.Existencia <= 5
+                ? "POCAS EXISTENCIAS"
+                : "Disponible";
+
+            Console.WriteLine(
+                $"{p.Nombre} | Stock: {p.Existencia} | {estado}");
+        }
+
+        Pausa();
+    }
+
+    static void Pausa()
+    {
+        Console.WriteLine("\nPresiona ENTER para continuar...");
+        Console.ReadLine();
+    }
+}
 
 
-def mostrar_producto(prod):
-    print("codigo: prod['codigo']  prod['nombre']  prod['categoria']  prod['precio']  Existencia: prod['existencia']")
-
-
-def agregar_producto():
-    print("--- AGREGAR PRODUCTO ---")
-    nombre = input("Nombre del producto: ")
-    categoria = input("Categoría (Botanas, Bebidas, Dulces, Papelería, etc.): ")
-    precio = float(input("Precio: $"))
-    existencia = int(input("¿Cuántos hay en existencia?: "))
-    nuevo_codigo= len(tiendita) + 1
-    
-    while any(p["codigo"] == nuevo_codigo for p in tiendita):
-        nuevo_codigo += 1
-    producto = {"codigo": nuevo_codigo, "nombre": nombre, "categoria": categoria, "precio": precio, "existencia": existencia}
-    tiendita.append(producto) 
-    print("¡Producto agregado!")
-
-
-def consultar_productos():
-    print("--- TODOS LOS PRODUCTOS ---")
-    if not tiendita:
-        print("No hay productos registrados.")
-    else:
-        for prod in tiendita: 
-            mostrar_producto(prod)
-
-
-def buscar_producto():
-    print("--- BUSCAR PRODUCTO ---")
-    busqueda = input("Escribe el ID o el nombre: ")
-    for prod in tiendita:
-        if str(prod["codigo"]) == busqueda or prod["nombre"].lower() == busqueda.lower():
-            mostrar_producto(prod)
-            return
-    print("No se encontró ese producto.")
-
-
-def modificar_producto():
-    print("--- MODIFICAR PRODUCTO ---")
-    id_buscar = int(input("codigo del producto a modificar: "))
-    for prod in tiendita:
-        if prod["codigo"] == id_buscar:
-            print("Deja en blanco si no quieres cambiarlo")
-            nuevo_nombre = input(f"Nombre actual ({prod['nombre']}): ")
-            nueva_categoria = input(f"Categoría actual ({prod['categoria']}): ")
-            nuevo_precio = input(f"Precio actual (${prod['precio']}): ")
-            nueva_existencia = input(f"Existencia actual ({prod['existencia']}): ")
-           
-            if nuevo_nombre == "":
-                prod["nombre"] == nuevo_nombre
-            if nueva_categoria == "":
-                prod["categoria"] == nueva_categoria
-            if nuevo_precio == "":
-                prod["precio"] == float(nuevo_precio)
-            if nueva_existencia == "":
-                prod["existencia"] == int(nueva_existencia)
-            print("¡Producto modificado!")
-            return
-    print("No existe ese codigo.")
-
-
-def eliminar_producto():
-    print("--- ELIMINAR PRODUCTO ---")
-    id_buscar = int(input("codigo del producto a eliminar: "))
-    for prod in tiendita:
-        if prod["codigo"] == id_buscar:
-            tiendita.remove(prod) 
-            print("¡Producto eliminado!")
-            return
-    print("No existe ese codigo.")
-
-
-def contar_productos():
-    print(f"Total de productos diferentes: {len(tiendita)}")
-    total_piezas = 0
-    for prod in tiendita:
-        total_piezas += prod["existencia"]
-    print(f"Total de piezas en la tiendita: {total_piezas}")
-
-
-def ordenar_productos():
-    print("--- PRODUCTOS ORDENADOS POR PRECIO (de menor a mayor) ---")
-    ordenados = sorted(tiendita, key=lambda x: x["precio"]) 
-    for prod in ordenados:
-        mostrar_producto(prod)
-
-
-def filtrar_productos():
-    print("--- FILTRAR POR CATEGORÍA ---")
-    criterio = input("Escribe la categoría (Botanas, Bebidas, Dulces, Papelería): ")
-    encontrados = 0
-    for prod in tiendita:
-        if prod["categoria"].lower() == criterio.lower():
-            mostrar_producto(prod)
-            encontrados += 1
-    if encontrados == 0:
-        print("No se encontró nada con esa categoría.")
-
-
-def reporte_general():
-    print("--- REPORTE GENERAL ---")
-    print(f"Total de productos diferentes: {len(tiendita)}")
-    valor_total = 0
-    for prod in tiendita:
-        valor_total += prod["precio"] * prod["existencia"]
-    print(f"Valor total de la tiendita: ${valor_total}")
-    print("Lista completa:")
-    for prod in tiendita:
-        mostrar_producto(prod)
-
-
-def vender_producto():
-    print("--- VENDER PRODUCTO ---")
-    id_buscar = int(input("codigo del producto a vender: "))
-    for prod in tiendita:
-        if prod["codigo"] == id_buscar:
-            if prod["existencia"] > 0:
-                prod["existencia"] -= 1
-                print(f"¡Vendido 1 {prod['nombre']}! Te quedan {prod['existencia']}.")
-            else:
-                print("Ya no hay existencia de ese producto.")
-            return
-    print("No existe ese codigo.")
-
-
-def menu():
-    while True:
-        print("===== SISTEMA DE TIENDITA =====")
-        print("1. Agregar producto")
-        print("2. Consultar todos los productos")
-        print("3. Buscar producto")
-        print("4. Modificar producto")
-        print("5. Eliminar producto")
-        print("6. Contar productos")
-        print("7. Ordenar productos por precio")
-        print("8. Filtrar por categoría")
-        print("9. Reporte general")
-        print("10. Vender producto")
-        print("11. Salir")  # REQUISITO: Salir del sistema
-        opcion = input("Elige una opción (1-11): ")
-
-
-        if opcion == "1":
-            agregar_producto()
-        elif opcion == "2":
-            consultar_productos()
-        elif opcion == "3":
-            buscar_producto()
-        elif opcion == "4":
-            modificar_producto()
-        elif opcion == "5":
-            eliminar_producto()
-        elif opcion == "6":
-            contar_productos()
-        elif opcion == "7":
-            ordenar_productos()
-        elif opcion == "8":
-            filtrar_productos()
-        elif opcion == "9":
-            reporte_general()
-        elif opcion == "10":
-            vender_producto()
-        elif opcion == "11":
-            print("¡Gracias por comprar en la tiendita! Adiós.")
-            break
-        else:
-            print("Opción no válida, intenta de nuevo.")
-
-# Aquí empieza el programa
-menu()
